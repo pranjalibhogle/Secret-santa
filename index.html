@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Secret Santa Wheel</title>
+<meta name="claude:search" content="A Secret Santa name-draw wheel for seven friends each on their own phone. Each person spins once and never draws their own name.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:#0f4a3a;color:#fff;font:500 16px Nunito,sans-serif;text-align:center}
+main{max-width:420px;margin:auto;padding:20px 16px}
+h1{font:700 40px 'Mountains of Christmas',cursive;margin:0 0 12px}
+#names{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:800 16px Nunito,sans-serif;border:0;border-radius:99px;padding:10px 18px;background:#fff;color:#143c30;cursor:pointer}
+button:disabled{opacity:.35;cursor:default}
+button[aria-pressed=true]{background:#ffd166}
+button:focus-visible{outline:3px solid #7fd6ff;outline-offset:2px}
+.w{position:relative;width:min(88vw,340px);margin:28px auto 16px;aspect-ratio:1}
+.w:before{content:"";position:absolute;left:50%;top:-10px;translate:-50%;border:14px solid transparent;border-top:26px solid #ffd166;border-bottom:0;z-index:1}
+svg{width:100%;transition:transform 4s cubic-bezier(.15,.7,.1,1)}
+#out{min-height:110px;font-size:18px}
+#out b{display:block;font:700 40px 'Mountains of Christmas',cursive;color:#ffd166}
+@media(prefers-reduced-motion:reduce){svg{transition:none}}
+</style>
+<main>
+<h1>Secret Santa</h1>
+<p>Tap your name, spin, and keep your match a secret. Pick only your own name!</p>
+<div id="names"></div>
+<div class="w"><svg id="wheel" viewBox="-100 -100 200 200" aria-label="Name wheel"></svg></div>
+<button id="spin" disabled>Spin</button>
+<div id="out" aria-live="polite"></div>
+</main>
+<script>
+const N=["Pranjali","Bhumika","Simone","Tanvi","Jade","Hrishita","Mayuri"],S=360/N.length,K="santa-mine",SEED=833565667;
+const $=i=>document.getElementById(i);
+let me=null,busy=false,done=false;
+const pt=a=>[98*Math.sin(a*Math.PI/180),-98*Math.cos(a*Math.PI/180)].join(" ");
+$("wheel").innerHTML=N.map((n,i)=>`<path d="M0 0L${pt(i*S)}A98 98 0 0 1 ${pt((i+1)*S)}Z" fill="${["#c8323c","#f6efe2","#1f7a55"][i%3]}"/><text transform="rotate(${(i+.5)*S-90})" x="92" y="4" text-anchor="end" font-size="11" font-weight="800" fill="${i%3==1?"#143c30":"#fff"}">${n}</text>`).join("");
+function match(){
+let x=SEED;const o=N.map((_,i)=>i);
+for(let i=N.length-1;i>0;i--){x=(Math.imul(x,1664525)+1013904223)>>>0;const j=Math.floor(x/4294967296*i);[o[i],o[j]]=[o[j],o[i]]}
+return o;
+}
+function render(){
+$("names").innerHTML="";
+N.forEach(n=>{const b=document.createElement("button");b.textContent=n;b.disabled=busy||(done&&n!==me);b.setAttribute("aria-pressed",n===me);b.onclick=()=>{me=n;if(!done)$("out").textContent=n+", is this you? Spin once.";render()};$("names").append(b)});
+$("spin").disabled=!me||busy||done;
+}
+function show(){$("out").innerHTML=`You’re Santa for<b>${N[match()[N.indexOf(me)]]}</b>`}
+$("spin").onclick=()=>{
+const i=match()[N.indexOf(me)];
+busy=true;done=true;
+try{localStorage.setItem(K,me)}catch(e){}
+$("wheel").style.transform=`rotate(${1800+360-(i+.5)*S}deg)`;
+$("out").textContent="Spinning…";render();
+setTimeout(()=>{busy=false;show();render()},matchMedia("(prefers-reduced-motion:reduce)").matches?0:4100);
+};
+try{const v=localStorage.getItem(K);if(N.includes(v)){me=v;done=true;show()}}catch(e){}
+render();
+</script>
